@@ -30,7 +30,18 @@ jobs:
 
       - name: Install cargo-deny
         # Pinned to the version recorded in deny.toml.
-        run: cargo install cargo-deny --version 0.20.2 --locked
+        # The official prebuilt binary, checked against a fixed SHA-256: compiling it took over two minutes.
+        env:
+          CARGO_DENY: cargo-deny-0.20.2-x86_64-unknown-linux-musl
+          CARGO_DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o cargo-deny.tar.gz \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/$CARGO_DENY.tar.gz"
+          echo "$CARGO_DENY_SHA256  cargo-deny.tar.gz" | sha256sum --check --strict
+          tar -xzf cargo-deny.tar.gz
+          install -m 755 "$CARGO_DENY/cargo-deny" "$HOME/.cargo/bin/cargo-deny"
+          cargo deny --version
 
       - name: Check advisories, bans, sources, and licenses
         run: cargo deny --locked check advisories bans sources licenses
